@@ -24,6 +24,19 @@ class Book(db.Model):
         cascade="all, delete-orphan",
         order_by="desc(ReadingSession.created_at)",
     )
+    annotations = db.relationship(
+        "PdfAnnotation",
+        backref="book",
+        lazy=True,
+        cascade="all, delete-orphan",
+    )
+    clips = db.relationship(
+        "PdfClip",
+        backref="book",
+        lazy=True,
+        cascade="all, delete-orphan",
+        order_by="desc(PdfClip.created_at)",
+    )
 
     @property
     def progress_percent(self):
@@ -98,6 +111,43 @@ class PushSubscription(db.Model):
     auth = db.Column(db.Text, nullable=False)
     device_label = db.Column(db.String(120), default="Browser Device")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class PdfAnnotation(db.Model):
+    """Stores vector drawing/highlighter strokes per book page (normalized 0..1 coords)."""
+    __tablename__ = "pdf_annotations"
+
+    id = db.Column(db.Integer, primary_key=True)
+    book_id = db.Column(db.Integer, db.ForeignKey("books.id"), nullable=False)
+    page_number = db.Column(db.Integer, nullable=False)
+    strokes_json = db.Column(db.Text, default="[]", nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        db.UniqueConstraint("book_id", "page_number", name="uq_book_page_annotation"),
+    )
+
+
+class PdfClip(db.Model):
+    """Stores reading clips / bookmarks where the user reached in a PDF."""
+    __tablename__ = "pdf_clips"
+
+    id = db.Column(db.Integer, primary_key=True)
+    book_id = db.Column(db.Integer, db.ForeignKey("books.id"), nullable=False)
+    page_number = db.Column(db.Integer, nullable=False)
+    label = db.Column(db.String(200), default="Reached here", nullable=False)
+    note = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "book_id": self.book_id,
+            "page_number": self.page_number,
+            "label": self.label,
+            "note": self.note,
+            "created_at": self.created_at.strftime("%b %d, %H:%M"),
+        }
 
 
 def ensure_defaults():

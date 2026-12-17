@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}PDF Reader — PagePulse{% endblock %}
+
+{% block content %}
+<div class="space-y-4">
+  <!-- Header & Book Picker -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">PDF Reader & Marks</h1>
+      <p class="text-xs sm:text-sm text-slate-400">Open a PDF book, draw or highlight on any page, and clip where you reached.</p>
+    </div>
+
+    {% if books %}
+      <div class="flex items-center gap-2">
+        <select id="pdf-book-select" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500">
+          {% for b in books %}
+            <option value="{{ b.id }}" data-current="{{ b.current_page }}" data-total="{{ b.total_pages }}" {% if selected_book and selected_book.id == b.id %}selected{% endif %}>
+              {{ b.title }} (p. {{ b.current_page }}/{{ b.total_pages }})
+            </option>
+          {% endfor %}
+        </select>
+        <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-semibold text-white shrink-0 transition">
+          📂 Open PDF
+          <input id="pdf-file-input" type="file" accept="application/pdf" class="hidden">
+        </label>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if not books %}
+    <div class="p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center">
+      <p class="text-slate-300 mb-4">Add a book in your Library first so we can save your PDF marks and clips to it.</p>
+      <a href="{{ url_for('main.library') }}" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-sm font-semibold text-white">Go to Library</a>
+    </div>
+  {% else %}
+    <!-- Sticky Drawing & Navigation Toolbar -->
+    <section class="sticky top-16 z-20 p-3 rounded-2xl bg-slate-900/95 backdrop-blur border border-slate-800 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Page Navigation -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-prev-page" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">◀ Prev</button>
+          <div class="flex items-center gap-1 text-xs text-slate-300">
+            <input id="page-num-input" type="number" min="1" value="1" class="w-14 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-center text-white">
+            <span>/ <span id="page-count-label">0</span></span>
+          </div>
+          <button id="btn-next-page" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Next ▶</button>
+        </div>
+
+        <!-- Zoom Controls -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-zoom-out" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">−</button>
+          <span id="zoom-label" class="text-xs text-slate-300 w-11 text-center">100%</span>
+          <button id="btn-zoom-in" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">+</button>
+        </div>
+
+        <!-- Quick Clip Button -->
+        <button id="btn-open-clip" type="button" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow transition">
+          📌 Clip Where I Reached
+        </button>
+      </div>
+
+      <!-- Drawing Tools Row -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-tool="read" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">✋ Scroll</button>
+          <button type="button" data-tool="highlighter" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">🖍️ Highlight</button>
+          <button type="button" data-tool="pen" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">✏️ Pen</button>
+
+          <!-- Color Swatches -->
+          <div class="flex items-center gap-1 ml-1">
+            <button type="button" data-color="#facc15" class="color-btn w-5 h-5 rounded-full bg-yellow-400 ring-2 ring-white" title="Yellow"></button>
+            <button type="button" data-color="#4ade80" class="color-btn w-5 h-5 rounded-full bg-green-400" title="Green"></button>
+            <button type="button" data-color="#f472b6" class="color-btn w-5 h-5 rounded-full bg-pink-400" title="Pink"></button>
+            <button type="button" data-color="#38bdf8" class="color-btn w-5 h-5 rounded-full bg-sky-400" title="Blue"></button>
+            <button type="button" data-color="#ef4444" class="color-btn w-5 h-5 rounded-full bg-red-500" title="Red"></button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <span id="save-indicator" class="text-[11px] text-slate-400 mr-1"></span>
+          <button id="btn-undo-stroke" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">↩ Undo</button>
+          <button id="btn-clear-page" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/80 text-xs text-slate-300 hover:text-white">🗑 Clear Page</button>
+        </div>
+      </div>
+
+      <!-- Inline Clip Form (hidden until 📌 Clip Where I Reached is tapped) -->
+      <div id="clip-form-bar" class="hidden pt-2 border-t border-slate-800 flex flex-col sm:flex-row gap-2">
+        <input id="clip-label-input" type="text" placeholder="Clip label (e.g. Chapter 2 — Stopped here)" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400">
+        <input id="clip-note-input" type="text" placeholder="Optional note or quote..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400">
+        <button id="btn-save-clip" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shrink-0">Save Clip</button>
+      </div>
+    </section>
+
+    <!-- Main Viewer + Clips Sidebar -->
+    <div class="grid lg:grid-cols-4 gap-4 items-start">
+      <!-- PDF Canvas Stage -->
+      <section class="lg:col-span-3 rounded-2xl bg-slate-900 border border-slate-800 p-3 sm:p-4 overflow-x-auto">
+        <div id="pdf-empty-state" class="py-16 text-center space-y-3">
+          <div class="text-4xl">📄</div>
+          <h2 class="font-bold text-lg text-white">Load a PDF for this book</h2>
+          <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
+            Your PDF stays saved locally on this device (works offline & supports large books), while your <strong>drawings, highlights, clips, and current page</strong> sync to your database.
+          </p>
+          <label class="inline-block cursor-pointer px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white transition">
+            📂 Choose PDF File
+            <input id="pdf-file-input-empty" type="file" accept="application/pdf" class="hidden">
+          </label>
+        </div>
+
+        <div id="pdf-stage-wrapper" class="hidden flex justify-center">
+          <div id="pdf-page-container" class="relative inline-block shadow-2xl rounded overflow-hidden bg-white">
+            <canvas id="pdf-canvas" class="block"></canvas>
+            <canvas id="draw-canvas" class="absolute inset-0 w-full h-full"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Clips & Bookmarks Panel -->
+      <aside class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-sm text-white">📌 Reading Clips</h2>
+          <span id="clips-count" class="text-[11px] text-slate-400">{{ clips|length }} saved</span>
+        </div>
+        <div id="clips-list" class="space-y-2 max-h-[520px] overflow-y-auto">
+          {% if clips %}
+            {% for clip in clips %}
+              <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <button type="button" onclick="jumpToPdfPage({{ clip.page_number }})" class="text-left text-xs font-semibold text-amber-300 hover:underline">
+                    Page {{ clip.page_number }} · {{ clip.label }}
+                  </button>
+                  <button type="button" onclick="deleteClip({{ clip.id }})" class="text-[11px] text-slate-500 hover:text-rose-400">✕</button>
+                </div>
+                {% if clip.note %}
+                  <p class="text-[11px] text-slate-300">{{ clip.note }}</p>
+                {% endif %}
+                <div class="text-[10px] text-slate-500">{{ clip.created_at.strftime('%b %d, %H:%M') }}</div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-xs text-slate-400">No clips yet. Tap <strong>📌 Clip Where I Reached</strong> to bookmark your exact spot.</p>
+          {% endif %}
+        </div>
+      </aside>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if books %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  window.PDF_READER_INIT = {
+    bookId: {{ selected_book.id if selected_book else books[0].id }},
+    startPage: {{ selected_book.current_page if selected_book and selected_book.current_page > 0 else 1 }}
+  };
+</script>
+<script src="/static/js/pdf_reader.js"></script>
+{% endif %}
+{% endblock %}

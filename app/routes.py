@@ -15,7 +15,15 @@ from flask import (
     url_for,
 )
 from app import db
-from app.models import Book, CustomReward, PushSubscription, ReadingSession, UserSettings
+from app.models import (
+    Book,
+    CustomReward,
+    PdfAnnotation,
+    PdfClip,
+    PushSubscription,
+    ReadingSession,
+    UserSettings,
+)
 from app.gamification import get_reading_stats, get_reward_progress
 
 bp = Blueprint("main", __name__)
@@ -402,3 +410,115 @@ def cron_reminders():
                 db.session.delete(sub)
     db.session.commit()
     return jsonify({"ok": True, "sent": sent})
+
+
+@bp.route("/pdf")
+@bp.route("/books/<int:book_id>/pdf")
+def pdf_reader(book_id=None):
+    books = Book.query.order_by(
+        db.case((Book.status == "reading", 0), (Book.status == "to_read", 1), else_=2),
+        Book.created_at.desc(),
+    ).all()
+    selected_book = Book.query.get(book_id) if book_id else (books[0] if books else None)
+    clips = selected_book.clips if selected_book else []
+    return render_template(
+        "pdf_reader.html",
+        books=books,
+        selected_book=selected_book,
+        clips=clips,
+    )
+
+
+@bp.route("/api/books/<int:book_id>/pdf/progress", methods=["POST"])
+def pdf_update_progress(book_id):
+    book = Book.query.get_or_404(book_id)
+    data = request.get_json(silent=True) or {}
+
+    if data.get("total_pages"):
+        total_pages = max(1, int(data["total_pages"]))
+        book.total_pages = total_pages
+
+    if data.get("current_page") is not None:
+        current_page = max(0, min(int(data["current_page"]), book.total_pages))
+        book.current_page = current_page
+        if not book.started_at:
+            book.started_at = datetime.utcnow()
+        if book.current_page >= book.total_pages:
+            book.status = "finished"
+            book.finished_at = book.finished_at or datetime.utcnow()
+        elif book.status == "to_read" and current_page > 0:
+            book.status = "reading"
+
+    db.session.commit()
+    return jsonify({"ok": True, "book": book.to_dict()})
+
+
+@bp.route("/api/books/<int:book_id>/annotations/<int:page_number>", methods=["GET", "POST"])
+def pdf_page_annotations(book_id, page_number):
+    Book.query.get_or_404(book_id)
+    page_number = max(1, page_number)
+
+    if request.method == "GET":
+        ann = PdfAnnotation.query.filter_by(book_id=book_id, page_number=page_number).first()
+        strokes = json.loads(ann.strokes_json) if ann else []
+        return jsonify({"ok": True, "page_number": page_number, "strokes": strokes})
+
+    data = request.get_json(silent=True) or {}
+    strokes = data.get("strokes", [])
+    if not isinstance(strokes, list):
+        return jsonify({"ok": False, "error": "strokes must be a list"}), 400
+
+    ann = PdfAnnotation.query.filter_by(book_id=book_id, page_number=page_number).first()
+    if ann:
+        ann.strokes_json = json.dumps(strokes)
+        ann.updated_at = datetime.utcnow()
+    else:
+        ann = PdfAnnotation(
+            book_id=book_id,
+            page_number=page_number,
+            strokes_json=json.dumps(strokes),
+        )
+        db.session.add(ann)
+    db.session.commit()
+    return jsonify({"ok": True, "count": len(strokes)})
+
+
+@bp.route("/api/books/<int:book_id>/clips", methods=["GET", "POST"])
+def pdf_clips(book_id):
+    book = Book.query.get_or_404(book_id)
+
+    if request.method == "GET":
+        return jsonify({"ok": True, "clips": [c.to_dict() for c in book.clips]})
+
+    data = request.get_json(silent=True) or {}
+    page_number = max(1, int(data.get("page_number", 1) or 1))
+    label = (data.get("label") or f"Page {page_number} Bookmark").strip()[:200]
+    note = (data.get("note") or "").strip()
+
+    clip = PdfClip(
+        book_id=book.id,
+        page_number=page_number,
+        label=label,
+        note=note,
+    )
+    db.session.add(clip)
+
+    # Sync book progress to clipped page
+    book.current_page = min(page_number, max(book.total_pages, page_number))
+    if page_number > book.total_pages:
+        book.total_pages = page_number
+    if not book.started_at:
+        book.started_at = datetime.utcnow()
+    if book.status == "to_read":
+        book.status = "reading"
+
+    db.session.commit()
+    return jsonify({"ok": True, "clip": clip.to_dict(), "book": book.to_dict()})
+
+
+@bp.route("/api/clips/<int:clip_id>", methods=["DELETE"])
+def delete_pdf_clip(clip_id):
+    clip = PdfClip.query.get_or_404(clip_id)
+    db.session.delete(clip)
+    db.session.commit()
+    return jsonify({"ok": True})

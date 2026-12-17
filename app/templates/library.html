@@ -102,9 +102,12 @@
               </div>
             </div>
 
-            <div class="mt-3 flex items-center gap-2">
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <a href="{{ url_for('main.pdf_reader', book_id=book.id) }}" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                📄 PDF
+              </a>
               <a href="{{ url_for('main.read_session', book_id=book.id) }}" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition">
-                ▶ Read
+                ▶ Timer
               </a>
               <form action="{{ url_for('main.delete_book', book_id=book.id) }}" method="POST" onsubmit="return confirm('Delete this book and its sessions?')">
                 <button type="submit" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/80 text-slate-300 hover:text-white transition">Delete</button>

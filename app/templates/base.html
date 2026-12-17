@@ -24,7 +24,8 @@
       <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
         <a href="{{ url_for('main.dashboard') }}" class="px-3.5 py-2 rounded-lg transition {% if request.endpoint == 'main.dashboard' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">Dashboard</a>
         <a href="{{ url_for('main.library') }}" class="px-3.5 py-2 rounded-lg transition {% if request.endpoint == 'main.library' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">Library</a>
-        <a href="{{ url_for('main.read_session') }}" class="px-3.5 py-2 rounded-lg transition {% if request.endpoint == 'main.read_session' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">Start Reading</a>
+        <a href="{{ url_for('main.pdf_reader') }}" class="px-3.5 py-2 rounded-lg transition {% if request.endpoint == 'main.pdf_reader' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">PDF Reader</a>
+        <a href="{{ url_for('main.read_session') }}" class="px-3.5 py-2 rounded-lg transition {% if request.endpoint == 'main.read_session' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">Timer</a>
         <a href="{{ url_for('main.rewards') }}" class="px-3.5 py-2 rounded-lg transition {% if request.endpoint == 'main.rewards' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">Rewards</a>
         <a href="{{ url_for('main.settings') }}" class="px-3.5 py-2 rounded-lg transition {% if request.endpoint == 'main.settings' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">Alerts</a>
       </nav>
@@ -59,21 +60,24 @@
 
   <!-- Mobile Bottom Navigation (Samsung Phone Friendly) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 safe-bottom">
-    <div class="grid grid-cols-5 h-16 text-[11px] font-medium">
+    <div class="grid grid-cols-6 h-16 text-[10px] font-medium">
       <a href="{{ url_for('main.dashboard') }}" class="flex flex-col items-center justify-center gap-1 {% if request.endpoint == 'main.dashboard' %}text-indigo-400{% else %}text-slate-400{% endif %}">
-        <span class="text-lg">🏠</span><span>Home</span>
+        <span class="text-base">🏠</span><span>Home</span>
       </a>
       <a href="{{ url_for('main.library') }}" class="flex flex-col items-center justify-center gap-1 {% if request.endpoint == 'main.library' %}text-indigo-400{% else %}text-slate-400{% endif %}">
-        <span class="text-lg">📚</span><span>Library</span>
+        <span class="text-base">📚</span><span>Library</span>
+      </a>
+      <a href="{{ url_for('main.pdf_reader') }}" class="flex flex-col items-center justify-center gap-1 {% if request.endpoint == 'main.pdf_reader' %}text-indigo-400{% else %}text-slate-400{% endif %}">
+        <span class="text-base">📄</span><span>PDF</span>
       </a>
       <a href="{{ url_for('main.read_session') }}" class="flex flex-col items-center justify-center gap-1 {% if request.endpoint == 'main.read_session' %}text-indigo-400{% else %}text-slate-400{% endif %}">
-        <span class="text-lg">⏱️</span><span>Read</span>
+        <span class="text-base">⏱️</span><span>Timer</span>
       </a>
       <a href="{{ url_for('main.rewards') }}" class="flex flex-col items-center justify-center gap-1 {% if request.endpoint == 'main.rewards' %}text-indigo-400{% else %}text-slate-400{% endif %}">
-        <span class="text-lg">🏆</span><span>Rewards</span>
+        <span class="text-base">🏆</span><span>Rewards</span>
       </a>
       <a href="{{ url_for('main.settings') }}" class="flex flex-col items-center justify-center gap-1 {% if request.endpoint == 'main.settings' %}text-indigo-400{% else %}text-slate-400{% endif %}">
-        <span class="text-lg">🔔</span><span>Alerts</span>
+        <span class="text-base">🔔</span><span>Alerts</span>
       </a>
     </div>
   </nav>
