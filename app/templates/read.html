@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Start Reading — PagePulse{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto space-y-6">
+  <div class="text-center">
+    <h1 class="text-2xl font-bold">Reading Session</h1>
+    <p class="text-sm text-slate-400 mt-1">Start the timer, enjoy your book, then log where you stopped.</p>
+  </div>
+
+  {% if books %}
+    <!-- Timer Card -->
+    <section class="p-6 rounded-3xl bg-slate-900 border border-slate-800 text-center space-y-5">
+      <div>
+        <label class="block text-xs text-slate-400 mb-1.5">Book</label>
+        <select id="session-book-select" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500">
+          {% for b in books %}
+            <option value="{{ b.id }}" data-current="{{ b.current_page }}" data-total="{{ b.total_pages }}" {% if selected_book and selected_book.id == b.id %}selected{% endif %}>
+              {{ b.title }} (p. {{ b.current_page }}/{{ b.total_pages }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="py-4">
+        <div id="timer-display" class="text-5xl sm:text-6xl font-mono font-bold tracking-wider text-white">00:00:00</div>
+        <div id="timer-status" class="text-xs text-slate-400 mt-2">Ready to start</div>
+      </div>
+
+      <div class="flex items-center justify-center gap-3">
+        <button id="btn-start-pause" type="button" onclick="toggleTimer()" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-sm font-bold text-white shadow-lg shadow-indigo-600/30 transition">
+          ▶ Start Timer
+        </button>
+        <button type="button" onclick="resetTimer()" class="px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-slate-300 transition">
+          Reset
+        </button>
+      </div>
+    </section>
+
+    <!-- Log Session Form -->
+    <section class="p-6 rounded-3xl bg-slate-900 border border-slate-800">
+      <h2 class="font-bold text-base mb-4">Finish & Log Progress</h2>
+      <form action="{{ url_for('main.log_session') }}" method="POST" class="space-y-4">
+        <input type="hidden" id="form-book-id" name="book_id" value="{{ selected_book.id if selected_book else books[0].id }}">
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Current Page Now</label>
+            <input id="form-end-page" name="end_page" type="number" min="0" max="{{ selected_book.total_pages if selected_book else 9999 }}" value="{{ selected_book.current_page if selected_book else 0 }}" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500">
+            <div id="page-hint" class="text-[11px] text-slate-500 mt-1">
+              Started at p. {{ selected_book.current_page if selected_book else 0 }} / {{ selected_book.total_pages if selected_book else 0 }}
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Minutes Read</label>
+            <input id="form-duration" name="duration_minutes" type="number" min="1" value="15" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500">
+            <div class="text-[11px] text-slate-500 mt-1">Auto-filled from timer</div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Quick Note / Takeaway (optional)</label>
+          <input name="note" placeholder="Favorite quote or key idea..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition">
+          ✓ Save Reading Session & Earn XP
+        </button>
+      </form>
+    </section>
+  {% else %}
+    <div class="p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center">
+      <p class="text-slate-300 mb-4">Add a book to your library first before starting a reading session.</p>
+      <a href="{{ url_for('main.library') }}" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-sm font-semibold text-white">Go to Library</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let elapsedSeconds = 0;
+  let timerInterval = null;
+
+  const display = document.getElementById("timer-display");
+  const statusEl = document.getElementById("timer-status");
+  const startBtn = document.getElementById("btn-start-pause");
+  const durationInput = document.getElementById("form-duration");
+  const bookSelect = document.getElementById("session-book-select");
+
+  function formatTime(sec) {
+    const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+    const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    return `${h}:${m}:${s}`;
+  }
+
+  function toggleTimer() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      startBtn.textContent = "▶ Resume";
+      statusEl.textContent = "Paused";
+    } else {
+      startBtn.textContent = "⏸ Pause";
+      statusEl.textContent = "Reading in progress...";
+      timerInterval = setInterval(() => {
+        elapsedSeconds += 1;
+        display.textContent = formatTime(elapsedSeconds);
+        durationInput.value = Math.max(1, Math.round(elapsedSeconds / 60));
+      }, 1000);
+    }
+  }
+
+  function resetTimer() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    elapsedSeconds = 0;
+    display.textContent = "00:00:00";
+    startBtn.textContent = "▶ Start Timer";
+    statusEl.textContent = "Ready to start";
+  }
+
+  if (bookSelect) {
+    bookSelect.addEventListener("change", () => {
+      const opt = bookSelect.options[bookSelect.selectedIndex];
+      document.getElementById("form-book-id").value = opt.value;
+      const cur = opt.dataset.current;
+      const tot = opt.dataset.total;
+      const endInput = document.getElementById("form-end-page");
+      endInput.value = cur;
+      endInput.max = tot;
+      document.getElementById("page-hint").textContent = `Started at p. ${cur} / ${tot}`;
+    });
+  }
+</script>
+{% endblock %}

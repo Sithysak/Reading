@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Local SQLite database & Flask instance
+instance/
+*.db
+*.sqlite3
+
+# Environment variables
+.env
+.env.local
+
+# macOS & IDE
+.DS_Store
+.vscode/
+.idea/
+.vercel/

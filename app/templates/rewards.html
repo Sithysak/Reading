@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Rewards & Badges — PagePulse{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Level Banner -->
+  <section class="p-6 rounded-3xl bg-gradient-to-br from-indigo-600/30 via-slate-900 to-violet-600/20 border border-indigo-500/30">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <div class="text-xs font-semibold uppercase tracking-wider text-indigo-300">Reading Level</div>
+        <div class="text-3xl font-bold text-white mt-1">Level {{ stats.level }} · {{ stats.xp }} XP</div>
+        <p class="text-xs text-slate-300 mt-1">Earn +2 XP/min, +3 XP/page, and +150 XP for finishing a book.</p>
+      </div>
+      <div class="sm:w-64">
+        <div class="flex justify-between text-xs text-slate-300 mb-1">
+          <span>Next Level</span>
+          <span>{{ stats.xp_in_level }} / {{ stats.xp_for_next }} XP</span>
+        </div>
+        <div class="h-3 rounded-full bg-slate-800 overflow-hidden">
+          <div class="h-full rounded-full bg-amber-400" style="width: {{ stats.level_progress }}%"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Custom Personal Rewards -->
+  <section class="space-y-4">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-lg font-bold">Personal Rewards</h2>
+        <p class="text-xs text-slate-400">Set real-world treats to unlock when you hit milestones.</p>
+      </div>
+      <button onclick="document.getElementById('add-reward-form').classList.toggle('hidden')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition">
+        + New Reward
+      </button>
+    </div>
+
+    <form id="add-reward-form" action="{{ url_for('main.add_reward') }}" method="POST" class="hidden p-5 rounded-2xl bg-slate-900 border border-indigo-500/40 grid sm:grid-cols-2 gap-3">
+      <div class="sm:col-span-2">
+        <label class="block text-xs text-slate-400 mb-1">Reward Title *</label>
+        <input name="title" required placeholder="e.g. Buy iced matcha latte" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-xs text-slate-400 mb-1">Description</label>
+        <input name="description" placeholder="Optional motivation note..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Goal Type</label>
+        <select name="target_type" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+          <option value="books">Books Finished</option>
+          <option value="streak">Day Streak</option>
+          <option value="pages">Total Pages Read</option>
+          <option value="xp">Total XP</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Target Number</label>
+        <input name="target_value" type="number" min="1" value="1" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+      </div>
+      <div class="sm:col-span-2 flex justify-end">
+        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white">Save Reward</button>
+      </div>
+    </form>
+
+    <div class="grid sm:grid-cols-2 gap-4">
+      {% for item in reward_items %}
+        {% set r = item.reward %}
+        {% set p = item.progress %}
+        <div class="p-4 rounded-2xl bg-slate-900 border {% if r.claimed %}border-emerald-500/40 opacity-80{% elif p.unlocked %}border-amber-400/60{% else %}border-slate-800{% endif %} flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="font-semibold text-white">🎁 {{ r.title }}</h3>
+              {% if r.claimed %}
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Claimed</span>
+              {% elif p.unlocked %}
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300">Ready!</span>
+              {% endif %}
+            </div>
+            {% if r.description %}
+              <p class="text-xs text-slate-400 mt-1">{{ r.description }}</p>
+            {% endif %}
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1">
+              <span>{{ p.current }} / {{ p.target }} {{ r.target_type }}</span>
+              <span>{{ p.percent }}%</span>
+            </div>
+            <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full {% if p.unlocked %}bg-amber-400{% else %}bg-indigo-500{% endif %}" style="width: {{ p.percent }}%"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <form action="{{ url_for('main.claim_reward', reward_id=r.id) }}" method="POST">
+              <button type="submit" class="text-xs font-semibold px-3 py-1.5 rounded-lg transition {% if r.claimed %}bg-slate-800 text-slate-300{% elif p.unlocked %}bg-amber-500 hover:bg-amber-400 text-slate-950{% else %}bg-slate-800 hover:bg-slate-700 text-slate-300{% endif %}">
+                {% if r.claimed %}Unclaim{% else %}Claim Reward{% endif %}
+              </button>
+            </form>
+            <form action="{{ url_for('main.delete_reward', reward_id=r.id) }}" method="POST">
+              <button type="submit" class="text-xs text-slate-500 hover:text-rose-400">Remove</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Achievement Badges -->
+  <section class="space-y-3">
+    <h2 class="text-lg font-bold">Milestone Badges ({{ stats.unlocked_badges_count }}/{{ stats.badges|length }})</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      {% for badge in stats.badges %}
+        <div class="p-4 rounded-2xl border text-center {% if badge.unlocked %}bg-slate-900 border-amber-400/50{% else %}bg-slate-900/40 border-slate-800 opacity-50 grayscale{% endif %}">
+          <div class="text-3xl mb-2">{{ badge.icon }}</div>
+          <div class="text-sm font-bold text-white">{{ badge.name }}</div>
+          <div class="text-[11px] text-slate-400 mt-1">{{ badge.description }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>{% block title %}PagePulse — Reading Tracker{% endblock %}</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-24 md:pb-10">
+  <!-- Desktop / Tablet Top Bar -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800/80">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+      <a href="{{ url_for('main.dashboard') }}" class="flex items-center gap-2.5 font-bold text-lg tracking-tight">
+        <img src="/static/icons/icon.svg" alt="PagePulse" class="w-8 h-8 rounded-lg shadow">
+        <span>PagePulse</span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
+        <a href="{{ url_for('main.dashboard') }}" class="px-3.5 py-2 rounded-lg transition {% if request.endpoint == 'main.dashboard' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">Dashboard</a>
+        <a href="{{ url_for('main.library') }}" class="px-3.5 py-2 rounded-lg transition {% if request.endpoint == 'main.library' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">Library</a>
+        <a href="{{ url_for('main.read_session') }}" class="px-3.5 py-2 rounded-lg transition {% if request.endpoint == 'main.read_session' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">Start Reading</a>
+        <a href="{{ url_for('main.rewards') }}" class="px-3.5 py-2 rounded-lg transition {% if request.endpoint == 'main.rewards' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">Rewards</a>
+        <a href="{{ url_for('main.settings') }}" class="px-3.5 py-2 rounded-lg transition {% if request.endpoint == 'main.settings' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">Alerts</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="pwa-install-btn" onclick="installPWA()" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 hover:bg-indigo-500/30 transition">
+          + Install App
+        </button>
+        <a href="{{ url_for('main.read_session') }}" class="text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow shadow-indigo-600/30 transition">
+          ▶ Read Now
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 pt-6">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="space-y-2 mb-5">
+          {% for category, message in messages %}
+            <div class="px-4 py-3 rounded-xl text-sm font-medium border {% if category == 'error' %}bg-rose-500/15 border-rose-500/40 text-rose-200{% elif category == 'success' %}bg-emerald-500/15 border-emerald-500/40 text-emerald-200{% else %}bg-indigo-500/15 border-indigo-500/40 text-indigo-200{% endif %}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Mobile Bottom Navigation (Samsung Phone Friendly) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 safe-bottom">
+    <div class="grid grid-cols-5 h-16 text-[11px] font-medium">
+      <a href="{{ url_for('main.dashboard') }}" class="flex flex-col items-center justify-center gap-1 {% if request.endpoint == 'main.dashboard' %}text-indigo-400{% else %}text-slate-400{% endif %}">
+        <span class="text-lg">🏠</span><span>Home</span>
+      </a>
+      <a href="{{ url_for('main.library') }}" class="flex flex-col items-center justify-center gap-1 {% if request.endpoint == 'main.library' %}text-indigo-400{% else %}text-slate-400{% endif %}">
+        <span class="text-lg">📚</span><span>Library</span>
+      </a>
+      <a href="{{ url_for('main.read_session') }}" class="flex flex-col items-center justify-center gap-1 {% if request.endpoint == 'main.read_session' %}text-indigo-400{% else %}text-slate-400{% endif %}">
+        <span class="text-lg">⏱️</span><span>Read</span>
+      </a>
+      <a href="{{ url_for('main.rewards') }}" class="flex flex-col items-center justify-center gap-1 {% if request.endpoint == 'main.rewards' %}text-indigo-400{% else %}text-slate-400{% endif %}">
+        <span class="text-lg">🏆</span><span>Rewards</span>
+      </a>
+      <a href="{{ url_for('main.settings') }}" class="flex flex-col items-center justify-center gap-1 {% if request.endpoint == 'main.settings' %}text-indigo-400{% else %}text-slate-400{% endif %}">
+        <span class="text-lg">🔔</span><span>Alerts</span>
+      </a>
+    </div>
+  </nav>
+
+  <script>
+    window.PAGEPULSE_REMINDER = {
+      enabled: {{ 'true' if app_settings and app_settings.reminder_enabled else 'false' }},
+      time: "{{ app_settings.reminder_time if app_settings else '21:00' }}"
+    };
+  </script>
+  <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
