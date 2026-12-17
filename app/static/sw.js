@@ -1,4 +1,4 @@
-const CACHE_NAME = "pagepulse-v1";
+const CACHE_NAME = "pagepulse-v2";
 const SHELL_ASSETS = [
   "/static/css/style.css",
   "/static/js/app.js",

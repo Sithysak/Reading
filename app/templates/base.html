@@ -1,12 +1,19 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#4f46e5">
+  <meta id="meta-theme-color" name="theme-color" content="#4f46e5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>{% block title %}PagePulse — Reading Tracker{% endblock %}</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("pagepulse_theme") || "dark";
+      if (saved !== "dark" && saved !== "light" && saved !== "paper") saved = "dark";
+      document.documentElement.setAttribute("data-theme", saved);
+    })();
+  </script>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -31,11 +38,17 @@
       </nav>
 
       <div class="flex items-center gap-2">
+        <!-- Theme Switcher: Dark / Light / Reading Paper -->
+        <div class="flex items-center p-0.5 rounded-xl bg-slate-800 border border-slate-700 text-xs" role="group" aria-label="Theme">
+          <button type="button" data-set-theme="dark" onclick="setTheme('dark')" title="Dark Mode" class="theme-btn px-2 py-1 rounded-lg transition">🌙</button>
+          <button type="button" data-set-theme="light" onclick="setTheme('light')" title="Light Mode" class="theme-btn px-2 py-1 rounded-lg transition">☀️</button>
+          <button type="button" data-set-theme="paper" onclick="setTheme('paper')" title="Reading Paper Mode" class="theme-btn px-2 py-1 rounded-lg transition">📜</button>
+        </div>
         <button id="pwa-install-btn" onclick="installPWA()" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 hover:bg-indigo-500/30 transition">
-          + Install App
+          + Install
         </button>
-        <a href="{{ url_for('main.read_session') }}" class="text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow shadow-indigo-600/30 transition">
-          ▶ Read Now
+        <a href="{{ url_for('main.read_session') }}" class="keep-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow shadow-indigo-600/30 transition">
+          ▶ Read
         </a>
       </div>
     </div>

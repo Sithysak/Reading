@@ -1,3 +1,25 @@
+// Theme Switcher: dark | light | paper (Reading mode)
+window.setTheme = function (theme) {
+  if (theme !== "dark" && theme !== "light" && theme !== "paper") theme = "dark";
+  document.documentElement.setAttribute("data-theme", theme);
+  localStorage.setItem("pagepulse_theme", theme);
+
+  const metaTheme = document.getElementById("meta-theme-color");
+  if (metaTheme) {
+    const colors = { dark: "#0f172a", light: "#f8fafc", paper: "#f4ecd8" };
+    metaTheme.setAttribute("content", colors[theme]);
+  }
+
+  document.querySelectorAll(".theme-btn").forEach((btn) => {
+    btn.classList.toggle("active-theme", btn.dataset.setTheme === theme);
+  });
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  const saved = localStorage.getItem("pagepulse_theme") || "dark";
+  window.setTheme(saved);
+});
+
 // Register PWA Service Worker
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
