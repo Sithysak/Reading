@@ -12,9 +12,11 @@ def _resolve_database_url():
     """Use DATABASE_URL (Supabase/Neon Postgres) in cloud, or local SQLite."""
     db_url = os.environ.get("DATABASE_URL", "").strip()
     if db_url:
-        # SQLAlchemy requires postgresql:// instead of postgres://
+        # Use pure-Python pg8000 driver for PostgreSQL (works on Mac M1, Windows, and Vercel)
         if db_url.startswith("postgres://"):
-            db_url = db_url.replace("postgres://", "postgresql://", 1)
+            db_url = db_url.replace("postgres://", "postgresql+pg8000://", 1)
+        elif db_url.startswith("postgresql://"):
+            db_url = db_url.replace("postgresql://", "postgresql+pg8000://", 1)
         return db_url
 
     # On Vercel without DATABASE_URL, /tmp is the only writable directory
